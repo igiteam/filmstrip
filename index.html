@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enhanced Filmstrip Generator — Frame & Contact Sheet Studio</title>
+    <title>Enhanced Filmstrip Generator — Frame &amp; Contact Sheet Studio</title>
     <meta name="description" content="Extract video frames by time interval or FPS, build a filmstrip contact sheet, scrub frame previews, and download single frames or a ZIP archive.">
     <meta name="theme-color" content="#0b0e14">
 
@@ -14,14 +14,14 @@
 
     <!-- Open Graph / Social Preview -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Enhanced Filmstrip Generator — Frame & Contact Sheet Studio">
+    <meta property="og:title" content="Enhanced Filmstrip Generator — Frame &amp; Contact Sheet Studio">
     <meta property="og:description" content="Extract video frames by time interval or FPS, build a filmstrip contact sheet, scrub frame previews, and download single frames or a ZIP archive.">
     <meta property="og:image" content="https://raw.githubusercontent.com/igiteam/filmstrip/refs/heads/main/movie-film-strip.png">
     <meta property="og:image:alt" content="Enhanced Filmstrip Generator icon">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Enhanced Filmstrip Generator — Frame & Contact Sheet Studio">
+    <meta name="twitter:title" content="Enhanced Filmstrip Generator — Frame &amp; Contact Sheet Studio">
     <meta name="twitter:description" content="Extract video frames by time interval or FPS, build a filmstrip contact sheet, scrub frame previews, and download single frames or a ZIP archive.">
     <meta name="twitter:image" content="https://raw.githubusercontent.com/igiteam/filmstrip/refs/heads/main/movie-film-strip.png">
     <meta name="twitter:image:alt" content="Enhanced Filmstrip Generator icon">
@@ -793,6 +793,7 @@
         const statusMessage = document.getElementById('status');
         const sliderFrameImg = document.getElementById('slider-frame-img');
         const frameIntervalInput = document.getElementById('frame-interval');
+        const fpsSelect = document.getElementById('fps-select');
         const frameCountDisplay = document.getElementById('frame-count-display');
 
         // Global variables
@@ -806,7 +807,6 @@
 
         // Initialize the app
         function init() {
-            // Event listeners
             browseBtn.addEventListener('click', () => fileInput.click());
             fileInput.addEventListener('change', handleFileSelect);
             dropArea.addEventListener('dragover', handleDragOver);
@@ -817,19 +817,17 @@
             downloadFrameBtn.addEventListener('click', downloadCurrentFrame);
             downloadAllBtn.addEventListener('click', downloadAllFrames);
             frameIntervalInput.addEventListener('input', updateFrameCount);
+            fpsSelect.addEventListener('change', updateFrameCount);
 
-            // Slider events
             slider.addEventListener('click', handleSliderClick);
             sliderKnob.addEventListener('mousedown', startDrag);
             document.addEventListener('mouseup', stopDrag);
             document.addEventListener('mousemove', drag);
 
-            // Frame preview events
             filmstripSprite.addEventListener('mousemove', handleFilmstripHover);
             filmstripSprite.addEventListener('mouseleave', hideFramePreview);
         }
 
-        // Handle file selection via file input
         function handleFileSelect(e) {
             const file = e.target.files[0];
             if (file && file.type.startsWith('video/')) {
@@ -839,19 +837,16 @@
             }
         }
 
-        // Handle drag over event
         function handleDragOver(e) {
             e.preventDefault();
             dropArea.classList.add('dragover');
         }
 
-        // Handle drag leave event
         function handleDragLeave(e) {
             e.preventDefault();
             dropArea.classList.remove('dragover');
         }
 
-        // Handle drop event
         function handleDrop(e) {
             e.preventDefault();
             dropArea.classList.remove('dragover');
@@ -864,9 +859,7 @@
             }
         }
 
-        // Update frame count display
         function updateFrameCount() {
-            const fpsSelect = document.getElementById('fps-select');
             const selectedFPS = fpsSelect ? parseInt(fpsSelect.value) : 0;
 
             let frameCount = 0;
@@ -882,14 +875,18 @@
                 if (currentVideoDuration > 0) {
                     frameCount = Math.floor(currentVideoDuration / frameInterval);
                     frameCountDisplay.textContent = `📊 Estimated frames: ${frameCount} (every ${frameInterval} sec)`;
+                } else {
+                    frameCountDisplay.textContent = `Estimated frames: 0`;
                 }
             }
         }
 
-        // Detect HLS playlist or HLS-like files
+        // Detect real HLS playlists (.m3u8 or #EXTM3U header) without false-flagging MP4 files
         function checkIfHLSFile(file) {
             return new Promise((resolve) => {
-                const isHLSByName = file.name.toLowerCase().endsWith('.m3u8') ||
+                const lowerName = file.name.toLowerCase();
+                const isHLSByName =
+                    lowerName.endsWith('.m3u8') ||
                     file.type.includes('application/vnd.apple.mpegurl') ||
                     file.type.includes('application/x-mpegurl');
 
@@ -898,27 +895,17 @@
                     return;
                 }
 
-                if (file.name.toLowerCase().endsWith('.mp4')) {
-                    const reader = new FileReader();
-                    reader.onload = function (e) {
-                        const arrayBuffer = e.target.result;
-                        const binaryArray = new Uint8Array(arrayBuffer);
-                        const textContent = new TextDecoder().decode(arrayBuffer);
-
-                        const hasEXTM3U = textContent.includes('#EXTM3U');
-                        const hasEXTXVERSION = textContent.includes('#EXT-X-VERSION');
-                        const hasEXTXSTREAMINF = textContent.includes('#EXT-X-STREAM-INF');
-
-                        const nullByteCount = Array.from(binaryArray).filter(byte => byte === 0).length;
-                        const isMostlyNullBytes = nullByteCount > (binaryArray.length * 0.3);
-
-                        resolve(hasEXTM3U || hasEXTXVERSION || hasEXTXSTREAMINF || isMostlyNullBytes);
-                    };
-                    reader.onerror = () => resolve(false);
-                    reader.readAsArrayBuffer(file.slice(0, 1024));
-                } else {
-                    resolve(false);
-                }
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const snippet = new TextDecoder().decode(e.target.result);
+                    const hasHlsHeader =
+                        snippet.includes('#EXTM3U') ||
+                        snippet.includes('#EXT-X-STREAM-INF') ||
+                        snippet.includes('#EXT-X-TARGETDURATION');
+                    resolve(hasHlsHeader);
+                };
+                reader.onerror = () => resolve(false);
+                reader.readAsText(file.slice(0, 512));
             });
         }
 
@@ -1031,27 +1018,35 @@
             }
         }
 
-        // Handle HLS files with proper playback
+        // Handle local .m3u8 files safely (local blob playlists cannot fetch relative segments)
         function handleHLSFile(file) {
-            showStatus("Loading HLS stream...", "success");
-
-            videoPreview.innerHTML = '';
-
-            videoElement = document.createElement('video');
-            videoElement.controls = true;
-            videoElement.style.maxWidth = '100%';
-            videoElement.style.maxHeight = '100%';
-            videoElement.style.borderRadius = '8px';
-
-            videoPreview.appendChild(videoElement);
-
             const reader = new FileReader();
             reader.onload = function (e) {
-                const hlsContent = e.target.result;
+                const hlsContent = String(e.target.result || '');
+                const hasRelativeSegments = hlsContent
+                    .split(/\r?\n/)
+                    .map((line) => line.trim())
+                    .some((line) => line && !line.startsWith('#') && !/^https?:\/\//i.test(line));
+
+                if (hasRelativeSegments) {
+                    enableFallbackHLS(
+                        'Local .m3u8 playlists with relative segment paths cannot load external .ts/.m4s chunks from a browser blob URL. Load a direct video file (MP4/WebM) or host the stream over HTTP.'
+                    );
+                    return;
+                }
+
+                videoPreview.innerHTML = '';
+                videoElement = document.createElement('video');
+                videoElement.controls = true;
+                videoElement.style.maxWidth = '100%';
+                videoElement.style.maxHeight = '100%';
+                videoElement.style.borderRadius = '8px';
+                videoPreview.appendChild(videoElement);
+
                 const blob = new Blob([hlsContent], { type: 'application/vnd.apple.mpegurl' });
                 const objectURL = URL.createObjectURL(blob);
 
-                if (Hls.isSupported()) {
+                if (typeof Hls !== 'undefined' && Hls.isSupported()) {
                     const hls = new Hls({
                         enableWorker: true,
                         lowLatencyMode: true,
@@ -1062,61 +1057,66 @@
                     hls.attachMedia(videoElement);
 
                     hls.on(Hls.Events.MANIFEST_PARSED, function () {
-                        showStatus("HLS stream loaded successfully!", "success");
+                        showStatus("HLS manifest loaded successfully!", "success");
                         generateBtn.disabled = false;
-                        currentVideoDuration = videoElement.duration || 600;
+                        currentVideoDuration = Number.isFinite(videoElement.duration) && videoElement.duration > 0
+                            ? videoElement.duration
+                            : 300;
                         updateFrameCount();
                     });
 
                     hls.on(Hls.Events.ERROR, function (event, data) {
                         console.warn('HLS error:', data);
-                        if (data.fatal) {
-                            switch (data.type) {
-                                case Hls.ErrorTypes.NETWORK_ERROR:
-                                    showStatus("HLS network error - trying fallback method", "success");
-                                    enableFallbackHLS(objectURL);
-                                    break;
-                                case Hls.ErrorTypes.MEDIA_ERROR:
-                                    hls.recoverMediaError();
-                                    break;
-                                default:
-                                    enableFallbackHLS(objectURL);
-                                    break;
-                            }
+                        if (data && data.fatal) {
+                            hls.destroy();
+                            URL.revokeObjectURL(objectURL);
+                            enableFallbackHLS(
+                                'Could not load HLS segments from local file. Select a direct video file (MP4/MOV/WebM) for frame extraction.'
+                            );
                         }
                     });
-
                 } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
                     videoElement.src = objectURL;
                     videoElement.addEventListener('loadedmetadata', function () {
                         showStatus("HLS stream loaded (native support)", "success");
                         generateBtn.disabled = false;
-                        currentVideoDuration = videoElement.duration;
+                        currentVideoDuration = videoElement.duration || 300;
                         updateFrameCount();
                     });
+                    videoElement.addEventListener('error', function () {
+                        URL.revokeObjectURL(objectURL);
+                        enableFallbackHLS(
+                            'Native HLS playback failed for local manifest. Select a direct video file (MP4/MOV/WebM).'
+                        );
+                    }, { once: true });
                 } else {
-                    enableFallbackHLS(objectURL);
+                    URL.revokeObjectURL(objectURL);
+                    enableFallbackHLS(
+                        'HLS playback is not supported in this browser. Select a direct video file (MP4/MOV/WebM).'
+                    );
                 }
             };
 
             reader.readAsText(file);
         }
 
-        // Fallback for HLS files that can't be played directly
-        function enableFallbackHLS(objectURL) {
-            showStatus("Using fallback mode for HLS - duration estimation only", "success");
-            generateBtn.disabled = false;
-            currentVideoDuration = 600;
+        // Fallback when local HLS segments cannot be resolved via blob: URL
+        function enableFallbackHLS(reason) {
+            generateBtn.disabled = true;
+            currentVideoDuration = 0;
             updateFrameCount();
 
-            videoPreview.innerHTML += `
-                <div style="text-align: center; padding: 15px; background: rgba(245,158,11,0.1); border-radius: 8px; margin-top: 15px;">
-                    <p style="margin: 0; font-size: 0.9rem; color: #fbbf24;">
-                        <i class="fas fa-info-circle"></i>
-                        HLS stream loaded in fallback mode. Frame extraction will use estimated duration.
+            videoPreview.innerHTML = `
+                <div style="text-align: center; padding: 18px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 10px; max-width: 90%;">
+                    <p style="margin: 0 0 6px; font-size: 0.95rem; font-weight: 600; color: #fbbf24;">
+                        <i class="fas fa-exclamation-triangle"></i> Local HLS Playlist Limitation
+                    </p>
+                    <p style="margin: 0; font-size: 0.85rem; color: #cbd5e1;">
+                        ${reason}
                     </p>
                 </div>
             `;
+            showStatus("Local HLS segments cannot be loaded from a blob URL.", "error");
         }
 
         function cleanupVideoResources() {
@@ -1136,7 +1136,7 @@
             progressFill.classList.add('working');
 
             const timeInterval = parseFloat(frameIntervalInput.value) || 10;
-            const selectedFPS = parseInt(document.getElementById('fps-select').value);
+            const selectedFPS = parseInt(fpsSelect.value);
 
             let frameCount;
             let captureTimes = [];
@@ -1346,7 +1346,6 @@
             }
         }
 
-        // Handle slider click
         function handleSliderClick(e) {
             if (!frames.length) return;
             const rect = slider.getBoundingClientRect();
@@ -1383,7 +1382,6 @@
             updateSlider();
         }
 
-        // Handle filmstrip hover
         function handleFilmstripHover(e) {
             if (!frames.length) return;
 
