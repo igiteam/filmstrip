@@ -503,6 +503,8 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
             margin-bottom: 12px;
             color: var(--text-main);
         }
@@ -517,6 +519,54 @@
 
         .interval-header h3 i {
             color: var(--accent-cyan);
+        }
+
+        .switch-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: var(--text-muted);
+            user-select: none;
+        }
+
+        .switch-control input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .switch-pill {
+            position: relative;
+            width: 38px;
+            height: 20px;
+            background: rgba(148, 163, 184, 0.25);
+            border: 1px solid var(--border-subtle);
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .switch-pill::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 14px;
+            height: 14px;
+            background: #ffffff;
+            transition: transform 0.2s ease;
+        }
+
+        .switch-control input:checked + .switch-pill {
+            background: var(--accent-blue);
+            border-color: var(--accent-cyan);
+        }
+
+        .switch-control input:checked + .switch-pill::after {
+            transform: translateX(18px);
         }
 
         .interval-input {
@@ -646,6 +696,11 @@
                 <div class="interval-control">
                     <div class="interval-header">
                         <h3><i class="fas fa-cog"></i> Frame Extraction Settings</h3>
+                        <label class="switch-control" title="Stamp #framecount onto extracted frames">
+                            <input type="checkbox" id="framecount-toggle">
+                            <span class="switch-pill"></span>
+                            <span>#framecount: <strong id="framecount-state">OFF</strong></span>
+                        </label>
                     </div>
                     <!-- Method 1: By Time Interval -->
                     <div class="interval-input">
@@ -761,6 +816,8 @@
         const frameIntervalInput = document.getElementById('frame-interval');
         const fpsSelect = document.getElementById('fps-select');
         const frameCountDisplay = document.getElementById('frame-count-display');
+        const framecountToggle = document.getElementById('framecount-toggle');
+        const framecountState = document.getElementById('framecount-state');
 
         // Global variables
         let videoFile = null;
@@ -770,9 +827,19 @@
         let isGenerating = false;
         let currentFrameIndex = 0;
         let frameInterval = 10; // Default frame interval in seconds
+        let includeFrameCount = false; // Default OFF
 
         // Initialize the app
         function init() {
+            framecountToggle.checked = false;
+            includeFrameCount = false;
+            framecountState.textContent = 'OFF';
+
+            framecountToggle.addEventListener('change', () => {
+                includeFrameCount = framecountToggle.checked;
+                framecountState.textContent = includeFrameCount ? 'ON' : 'OFF';
+            });
+
             browseBtn.addEventListener('click', () => fileInput.click());
             fileInput.addEventListener('change', handleFileSelect);
             dropArea.addEventListener('dragover', handleDragOver);
@@ -1101,6 +1168,7 @@
 
             const timeInterval = parseFloat(frameIntervalInput.value) || 10;
             const selectedFPS = parseInt(fpsSelect.value);
+            const stampFrameCount = framecountToggle.checked;
 
             let frameCount;
             let captureTimes = [];
@@ -1146,7 +1214,7 @@
                 canvas.width = videoElement.videoWidth;
                 canvas.height = videoElement.videoHeight;
 
-                const captureFrameAtTime = (time) => {
+                const captureFrameAtTime = (time, frameIdx) => {
                     return new Promise((resolve) => {
                         let frameCaptured = false;
                         const captureFrame = () => {
@@ -1155,6 +1223,22 @@
                             try {
                                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                                 ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+
+                                if (stampFrameCount) {
+                                    const badgeText = `#${frameIdx + 1}`;
+                                    const fontSize = Math.max(16, Math.round(canvas.height * 0.04));
+                                    ctx.font = `700 ${fontSize}px monospace`;
+                                    const padX = Math.round(fontSize * 0.55);
+                                    const boxH = Math.round(fontSize * 1.45);
+                                    const boxW = Math.ceil(ctx.measureText(badgeText).width) + padX * 2;
+                                    const margin = Math.max(8, Math.round(canvas.width * 0.015));
+
+                                    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+                                    ctx.fillRect(margin, margin, boxW, boxH);
+                                    ctx.fillStyle = '#ffffff';
+                                    ctx.fillText(badgeText, margin + padX, margin + fontSize * 1.05);
+                                }
+
                                 let frameData;
                                 try {
                                     frameData = canvas.toDataURL('image/jpeg', 0.8);
@@ -1185,7 +1269,7 @@
                     if (!isGenerating) break;
 
                     const time = captureTimes[i];
-                    const frameData = await captureFrameAtTime(time);
+                    const frameData = await captureFrameAtTime(time, i);
                     frames.push(frameData);
 
                     const progress = Math.floor((i + 1) / captureTimes.length * 100);
@@ -1260,11 +1344,13 @@
                             spriteCtx.lineWidth = 2;
                             spriteCtx.strokeRect(x, y, frameWidth, frameHeight);
 
-                            spriteCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-                            spriteCtx.fillRect(x + 4, y + 4, 62, 18);
-                            spriteCtx.fillStyle = '#f1f5f9';
-                            spriteCtx.font = '11px monospace';
-                            spriteCtx.fillText(`#${i + 1}`, x + 9, y + 17);
+                            if (includeFrameCount) {
+                                spriteCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+                                spriteCtx.fillRect(x + 4, y + 4, 62, 18);
+                                spriteCtx.fillStyle = '#f1f5f9';
+                                spriteCtx.font = '11px monospace';
+                                spriteCtx.fillText(`#${i + 1}`, x + 9, y + 17);
+                            }
                         } catch (e) {
                             console.error("Error drawing frame:", e);
                         }
