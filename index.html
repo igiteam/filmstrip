@@ -57,25 +57,23 @@
             background: radial-gradient(circle at top, #131a29 0%, var(--bg-page) 55%);
             background-color: var(--bg-page);
             min-height: 100vh;
-            padding: 0;
-            margin: 0;
+            padding: 20px;
             line-height: 1.6;
             color: var(--text-main);
         }
 
         .container {
-            max-width: 100%;
-            width: 100%;
-            margin: 0;
-            padding: 0;
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 12px 16px 32px;
         }
 
         header {
             text-align: center;
             margin: 0;
-            padding: 20px;
+            padding: 22px 20px;
             background: linear-gradient(180deg, rgba(24, 30, 44, 0.95), rgba(14, 18, 26, 0.95));
-            border-bottom: 1px solid var(--border-subtle);
+            border: 1px solid var(--border-subtle);
         }
 
         h1 {
@@ -130,7 +128,7 @@
         .panel-title {
             font-size: 1.15rem;
             font-weight: 600;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             padding-bottom: 10px;
             border-bottom: 1px solid var(--border-subtle);
             color: #ffffff;
@@ -146,7 +144,7 @@
 
         .drop-area {
             border: 2px dashed rgba(148, 163, 184, 0.35);
-            padding: 28px 18px;
+            padding: 26px 18px;
             text-align: center;
             cursor: pointer;
             transition: all 0.25s ease;
@@ -458,7 +456,7 @@
             font-size: 0.9rem;
             color: var(--text-muted);
             background: var(--bg-panel);
-            border-top: 1px solid var(--border-subtle);
+            border: 1px solid var(--border-subtle);
         }
 
         .status-message {
@@ -467,17 +465,18 @@
             margin: 0;
             font-weight: 500;
             display: none;
+            border: 1px solid var(--border-subtle);
         }
 
         .error {
             background: rgba(248, 113, 113, 0.14);
-            border: 1px solid rgba(248, 113, 113, 0.35);
+            border-color: rgba(248, 113, 113, 0.35);
             color: var(--accent-red);
         }
 
         .success {
             background: rgba(74, 222, 128, 0.14);
-            border: 1px solid rgba(74, 222, 128, 0.35);
+            border-color: rgba(74, 222, 128, 0.35);
             color: var(--accent-green);
         }
 
@@ -558,7 +557,7 @@
         }
 
         .frame-count-display {
-            margin-top: 14px;
+            margin-top: 12px;
             padding: 10px 12px;
             background: rgba(56, 189, 248, 0.08);
             border: 1px solid rgba(56, 189, 248, 0.2);
@@ -570,11 +569,11 @@
 
         @media (max-width: 768px) {
             body {
-                padding: 0;
+                padding: 10px;
             }
 
             .container {
-                padding: 0;
+                padding: 6px 8px 24px;
             }
 
             h1 {
