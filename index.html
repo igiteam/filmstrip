@@ -889,15 +889,15 @@
                     lowerName.endsWith('.m3u8') ||
                     file.type.includes('application/vnd.apple.mpegurl') ||
                     file.type.includes('application/x-mpegurl');
-
+        
                 if (isHLSByName) {
                     resolve(true);
                     return;
                 }
-
+        
                 const reader = new FileReader();
                 reader.onload = function (e) {
-                    const snippet = new TextDecoder().decode(e.target.result);
+                    const snippet = String(e.target.result || '');
                     const hasHlsHeader =
                         snippet.includes('#EXTM3U') ||
                         snippet.includes('#EXT-X-STREAM-INF') ||
