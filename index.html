@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Filmstrip Generator</title>
+    <link rel="icon" href="https://cdn.gitgpt.chat/rtx/images/movie-film-strip.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #111;
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(100, 149, 237, 0.2);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            color: white;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+            color: white;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+
+        @media (min-width: 992px) {
+            .app-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .panel {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(100, 149, 237, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            user-select: none;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title i {
+            font-size: 1.2rem;
+        }
+
+        .drop-area {
+            border: 3px dashed rgba(255, 255, 255, 0.4);
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .drop-area:hover,
+        .drop-area.dragover {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .drop-area i {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            display: block;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .drop-area p {
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .video-preview {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .video-preview video {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        button {
+            background: linear-gradient(45deg, #2196F3, #21CBF3);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            flex: 1;
+            min-width: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            background: rgba(255, 255, 255, 0.2);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            opacity: 0.7;
+        }
+
+        button.secondary {
+            background: linear-gradient(45deg, #FF9800, #FFC107);
+        }
+
+        .progress-container {
+            margin: 20px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(100, 149, 237, 0.1);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: #a0c8ff;
+        }
+
+        .progress-bar {
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            border-radius: 6px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .slider-container {
+            margin: 30px 0;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .slider-wrapper {
+            width: 100%;
+            position: relative;
+            height: 8px;
+            background-color: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+
+        .slider-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 0;
+            background: linear-gradient(90deg, #2196F3, #21CBF3);
+            border-radius: 4px;
+        }
+
+        .slider-knob {
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(45deg, #FF9800, #FFC107);
+            border-radius: 50%;
+            position: absolute;
+            top: -8px;
+            left: -12px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            z-index: 5;
+        }
+
+        .slider-knob:hover {
+            transform: scale(1.1);
+        }
+
+        .filmstrip-preview {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+            position: relative;
+            border: 1px solid rgba(100, 149, 237, 0.2);
+        }
+
+        .filmstrip-sprite {
+            max-width: 100%;
+            max-height: 100%;
+            display: none;
+            border-radius: 8px;
+        }
+
+        .frame-preview {
+            position: absolute;
+            width: 180px;
+            height: 100px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid white;
+            border-radius: 8px;
+            overflow: hidden;
+            display: none;
+            z-index: 10;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.5);
+            transform-origin: bottom left;
+        }
+
+        .frame-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .download-frame {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(76, 175, 80, 0.9);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 20;
+            font-size: 1.2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .download-frame:hover {
+            transform: scale(1.1);
+            background: #4CAF50;
+        }
+
+        #browse-btn {
+            width: 100%;
+        }
+
+        .instructions {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            border: 1px solid rgba(100, 149, 237, 0.1);
+        }
+
+        .instructions h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #FFC107;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .instructions ol {
+            padding-left: 25px;
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            margin-bottom: 12px;
+            position: relative;
+            padding-left: 10px;
+        }
+
+        .instructions li:before {
+            content: "•";
+            color: #64a5ff;
+            position: absolute;
+            left: 0;
+            font-size: 1.2rem;
+        }
+
+        .instructions strong {
+            color: #ffb74d;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            font-size: 1rem;
+            opacity: 0.8;
+            color: #a0c8ff;
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .error {
+            background: rgba(255, 87, 87, 0.15);
+            border: 1px solid rgba(255, 87, 87, 0.3);
+            color: #ff5757;
+        }
+
+        .success {
+            background: rgba(76, 175, 80, 0.15);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            color: #4CAF50;
+        }
+
+        .frame-counter {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            z-index: 5;
+        }
+
+        .slider-frame-preview {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .slider-frame-preview img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            border: 1px solid rgba(100, 149, 237, 0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .interval-control {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            border: 1px solid rgba(100, 149, 237, 0.1);
+        }
+
+        .interval-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            color: #a0c8ff;
+        }
+
+        .interval-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .interval-input input {
+            width: 80px;
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(100, 149, 237, 0.3);
+            border-radius: 5px;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .frame-count-display {
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+
+            .panel {
+                padding: 15px;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .app-container {
+                gap: 20px;
+            }
+
+            .interval-input {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.6;
+            }
+        }
+
+        .progress-fill.working {
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-film"></i> Filmstrip Generator with Frame Control</h1>
+            <p class="subtitle">Set your frame interval and generate filmstrips for any video length</p>
+        </header>
+
+        <div id="status" class="status-message"></div>
+
+        <div class="app-container">
+            <div class="panel">
+                <h2 class="panel-title"><i class="fas fa-upload"></i> Upload & Process</h2>
+
+                <div class="drop-area" id="drop-area">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>Drag & Drop your video file here</p>
+                    <p>or</p>
+                    <button id="browse-btn"><i class="fas fa-folder-open"></i> Browse Files</button>
+                    <input type="file" id="file-input" accept="video/*" hidden>
+                </div>
+
+                <div class="video-preview" id="video-preview">
+                    <p><i class="fas fa-video"></i> Video preview will appear here</p>
+                </div>
+
+                <div class="interval-control">
+                    <div class="interval-header">
+                        <h3><i class="fas fa-cog"></i> Frame Extraction Settings</h3>
+                    </div>
+                    <!-- Method 1: By Time Interval -->
+                    <div class="interval-input">
+                        <label>📅 By time interval (seconds):</label>
+                        <input type="number" id="frame-interval" min="0.033" max="600" step="0.1" value="10">
+                        <span>sec</span>
+                    </div>
+
+                    <!-- Method 2: By FPS (NEW - BETTER LOGIC) -->
+                    <div class="interval-input"
+                        style="margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
+                        <label>🎬 By FPS (capture all frames):</label>
+                        <select id="fps-select"
+                            style="background: #333; color: white; padding: 8px 12px; border-radius: 5px;">
+                            <option value="0">Disabled (use time interval)</option>
+                            <option value="24">24 FPS - Cinema standard</option>
+                            <option value="30">30 FPS - Standard video</option>
+                            <option value="60">60 FPS - Slow-motion ready</option>
+                        </select>
+                    </div>
+                    <div class="frame-count-display" id="frame-count-display">
+                        Estimated frames: 0
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button id="generate-btn" disabled><i class="fas fa-cogs"></i> Generate Filmstrip</button>
+                    <button id="reset-btn" class="secondary"><i class="fas fa-redo"></i> Reset</button>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-header">
+                        <span><i class="fas fa-tasks"></i> Processing Progress</span>
+                        <span id="progress-text">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2 class="panel-title"><i class="fas fa-th"></i> Filmstrip Preview</h2>
+
+                <div class="filmstrip-preview" id="filmstrip-preview">
+                    <p><i class="fas fa-images"></i> Generated filmstrip will appear here</p>
+                    <img class="filmstrip-sprite" id="filmstrip-sprite" alt="Filmstrip sprite sheet">
+                    <div class="frame-preview" id="frame-preview">
+                        <button class="download-frame" id="download-frame-btn"><i class="fas fa-download"></i></button>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button id="download-all-btn" class="secondary" disabled><i class="fas fa-download"></i> Download
+                        All Frames</button>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-header">
+                        <h3><i class="fas fa-image"></i> Preview Frame: <span id="frame-number">0</span></h3>
+                    </div>
+                    <div class="slider-wrapper" id="slider">
+                        <div class="slider-progress" id="slider-progress"></div>
+                        <span class="slider-knob" id="slider-knob"></span>
+                    </div>
+                    <div class="slider-frame-preview">
+                        <img id="slider-frame-img" alt="🎞Frame preview🎞">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3><i class="fas fa-info-circle"></i> How to Use This Tool</h3>
+            <ol>
+                <li><strong>Upload a video:</strong> Drag and drop your video file or click "Browse Files"</li>
+                <li><strong>Set frame interval:</strong> Specify how often you want frames captured (in seconds)</li>
+                <li><strong>Generate filmstrip:</strong> Click "Generate Filmstrip" to extract frames from your video
+                </li>
+                <li><strong>Preview frames:</strong> Drag the slider to see different frames from your video</li>
+                <li><strong>Hover over filmstrip:</strong> Move your mouse over the filmstrip to see frame previews</li>
+                <li><strong>Download frames:</strong> Click the download button on the preview to save a frame</li>
+                <li><strong>Download all:</strong> Use "Download All Frames" to get all frames as a ZIP file</li>
+            </ol>
+        </div>
+
+        <footer>
+            <p>Enhanced Filmstrip Generator | Extract frames from videos for AI processing, analysis, or previews</p>
+        </footer>
+    </div>
+    <!-- Add this to your head section after the existing scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script>
+        // DOM Elements
+        const dropArea = document.getElementById('drop-area');
+        const fileInput = document.getElementById('file-input');
+        const browseBtn = document.getElementById('browse-btn');
+        const generateBtn = document.getElementById('generate-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const videoPreview = document.getElementById('video-preview');
+        const progressFill = document.getElementById('progress-fill');
+        const progressText = document.getElementById('progress-text');
+        const slider = document.getElementById('slider');
+        const sliderProgress = document.getElementById('slider-progress');
+        const sliderKnob = document.getElementById('slider-knob');
+        const frameNumber = document.getElementById('frame-number');
+        const filmstripPreview = document.getElementById('filmstrip-preview');
+        const filmstripSprite = document.getElementById('filmstrip-sprite');
+        const framePreview = document.getElementById('frame-preview');
+        const downloadFrameBtn = document.getElementById('download-frame-btn');
+        const downloadAllBtn = document.getElementById('download-all-btn');
+        const statusMessage = document.getElementById('status');
+        const sliderFrameImg = document.getElementById('slider-frame-img');
+        const frameIntervalInput = document.getElementById('frame-interval');
+        const frameCountDisplay = document.getElementById('frame-count-display');
+
+        // Global variables
+        let videoFile = null;
+        let videoElement = null;
+        let frames = [];
+        let currentVideoDuration = 0;
+        let isGenerating = false;
+        let currentFrameIndex = 0;
+        let frameInterval = 10; // Default frame interval in seconds
+
+        // Initialize the app
+        function init() {
+            // Event listeners
+            browseBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFileSelect);
+            dropArea.addEventListener('dragover', handleDragOver);
+            dropArea.addEventListener('dragleave', handleDragLeave);
+            dropArea.addEventListener('drop', handleDrop);
+            generateBtn.addEventListener('click', generateFilmstrip);
+            resetBtn.addEventListener('click', resetApp);
+            downloadFrameBtn.addEventListener('click', downloadCurrentFrame);
+            downloadAllBtn.addEventListener('click', downloadAllFrames);
+            frameIntervalInput.addEventListener('input', updateFrameCount);
+
+            // Slider events
+            slider.addEventListener('click', handleSliderClick);
+            sliderKnob.addEventListener('mousedown', startDrag);
+            document.addEventListener('mouseup', stopDrag);
+            document.addEventListener('mousemove', drag);
+
+            // Frame preview events
+            filmstripSprite.addEventListener('mousemove', handleFilmstripHover);
+            filmstripSprite.addEventListener('mouseleave', hideFramePreview);
+        }
+
+        // Handle file selection via file input
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('video/')) {
+                //console.log("Processing video")
+                processVideoFile(file);
+            } else {
+                console.log("Error file select, invalid MIME type")
+                showStatus("Please select a valid video file (MP4, MOV, AVI, etc.)", "error");
+            }
+        }
+
+        // Handle drag over event
+        function handleDragOver(e) {
+            e.preventDefault();
+            dropArea.classList.add('dragover');
+        }
+
+        // Handle drag leave event
+        function handleDragLeave(e) {
+            e.preventDefault();
+            dropArea.classList.remove('dragover');
+        }
+
+        // Handle drop event
+        function handleDrop(e) {
+            e.preventDefault();
+            dropArea.classList.remove('dragover');
+
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('video/')) {
+                processVideoFile(file);
+            } else {
+                showStatus("Please drop a valid video file", "error");
+            }
+        }
+
+        // Update frame count display
+        function updateFrameCount() {
+            // Get the FPS select value
+            const fpsSelect = document.getElementById('fps-select');
+            const selectedFPS = fpsSelect ? parseInt(fpsSelect.value) : 0;
+
+            let frameCount = 0;
+
+            if (selectedFPS > 0 && currentVideoDuration > 0) {
+                // FPS mode: calculate frames based on video duration * FPS
+                frameCount = Math.floor(currentVideoDuration * selectedFPS);
+                frameCountDisplay.textContent = `📊 Estimated frames: ${frameCount} (${selectedFPS} FPS)`;
+            } else {
+                // Time interval mode
+                frameInterval = parseFloat(frameIntervalInput.value) || 10;
+                if (frameInterval < 0.033) frameInterval = 0.033;
+                if (frameInterval > 600) frameInterval = 600;
+
+                if (currentVideoDuration > 0) {
+                    frameCount = Math.floor(currentVideoDuration / frameInterval);
+                    frameCountDisplay.textContent = `📊 Estimated frames: ${frameCount} (every ${frameInterval} sec)`;
+                }
+            }
+        }
+
+        // Better HLS detection that handles binary HLS files
+        // Better HLS detection that handles binary HLS files (FIXED VERSION)
+        function checkIfHLSFile(file) {
+            return new Promise((resolve) => {
+                // Log all file metadata
+                console.log('=== FILE METADATA ===');
+                console.log('File name:', file.name);
+                console.log('File type:', file.type);
+                console.log('File size:', file.size, 'bytes');
+                console.log('File last modified:', new Date(file.lastModified).toLocaleString());
+                console.log('File extension:', file.name.split('.').pop());
+                console.log('Full file object:', file);
+
+                // First check filename and MIME type
+                const isHLSByName = file.name.toLowerCase().endsWith('.m3u8') ||
+                    file.type.includes('application/vnd.apple.mpegurl') ||
+                    file.type.includes('application/x-mpegurl');
+
+                console.log('Is HLS by name/type:', isHLSByName);
+
+                if (isHLSByName) {
+                    console.log('✅ Detected as HLS by filename/MIME type');
+                    resolve(true);
+                    return;
+                }
+
+                // For .mp4 files, check the content more thoroughly
+                if (file.name.toLowerCase().endsWith('.mp4')) {
+                    console.log('🔍 Checking .mp4 file content for HLS markers...');
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        const arrayBuffer = e.target.result;
+                        console.log('First 1024 bytes as ArrayBuffer:', arrayBuffer);
+
+                        // Convert to Uint8Array for analysis
+                        const binaryArray = new Uint8Array(arrayBuffer);
+                        console.log('Binary data as Uint8Array:', binaryArray);
+
+                        // Convert to text to check for HLS markers
+                        const textContent = new TextDecoder().decode(arrayBuffer);
+                        console.log('As text:', textContent);
+                        console.log('Content length:', textContent.length);
+                        console.log('Content preview (first 200 chars):', textContent.substring(0, 200));
+
+                        // Check if it contains HLS markers as text
+                        const hasEXTM3U = textContent.includes('#EXTM3U');
+                        const hasEXTXVERSION = textContent.includes('#EXT-X-VERSION');
+                        const hasEXTXSTREAMINF = textContent.includes('#EXT-X-STREAM-INF');
+
+                        console.log('HLS Text Markers found:');
+                        console.log('  #EXTM3U:', hasEXTM3U);
+                        console.log('  #EXT-X-VERSION:', hasEXTXVERSION);
+                        console.log('  #EXT-X-STREAM-INF:', hasEXTXSTREAMINF);
+
+                        // Check for binary patterns that might indicate HLS
+                        let isLikelyHLS = false;
+
+                        // HLS files often start with specific patterns or have lots of null bytes
+                        // Check if this looks more like a playlist than a video file
+                        const nullByteCount = Array.from(binaryArray).filter(byte => byte === 0).length;
+                        const isMostlyNullBytes = nullByteCount > (binaryArray.length * 0.3); // 30% null bytes
+
+                        console.log('Binary analysis:');
+                        console.log('  Null bytes count:', nullByteCount);
+                        console.log('  Mostly null bytes:', isMostlyNullBytes);
+                        console.log('  First few bytes:', Array.from(binaryArray.slice(0, 10)));
+
+                        // If it has HLS text markers OR looks like binary HLS data
+                        const isHLSContent = hasEXTM3U || hasEXTXVERSION || hasEXTXSTREAMINF || isMostlyNullBytes;
+                        console.log('Is HLS by content:', isHLSContent);
+
+                        if (isHLSContent) {
+                            if (isMostlyNullBytes) {
+                                console.log('✅ Detected as HLS by binary pattern (mostly null bytes)');
+                            } else {
+                                console.log('✅ Detected as HLS by content analysis');
+                            }
+                        } else {
+                            console.log('❌ Not HLS - appears to be regular MP4');
+                        }
+
+                        resolve(isHLSContent);
+                    };
+                    reader.onerror = (error) => {
+                        console.error('Error reading file:', error);
+                        console.log('❌ File read error, assuming not HLS');
+                        resolve(false);
+                    };
+                    // Read as ArrayBuffer to handle binary data properly
+                    reader.readAsArrayBuffer(file.slice(0, 1024));
+                } else {
+                    console.log('❌ Not an .mp4 file, assuming not HLS');
+                    resolve(false);
+                }
+            });
+        }
+        // Process the selected video file
+        // Process the selected video file (FIXED VERSION)
+        // Process the selected video file (FIXED FOR FIREFOX MP4 METADATA ERROR)
+        async function processVideoFile(file) {
+            try {
+                // Clean up previous video element and URL
+                // Clean up previous video element and URL
+                if (videoElement) {
+                    // Check if videoElement is actually a child before removing it
+                    if (videoPreview.contains(videoElement)) {
+                        videoPreview.removeChild(videoElement);
+                    }
+                    if (videoElement.src) {
+                        URL.revokeObjectURL(videoElement.src);
+                    }
+                }
+
+                videoFile = file;
+
+                // Check if it's an HLS file
+                const isHLS = await checkIfHLSFile(file);
+
+                if (isHLS) {
+                    handleHLSFile(file);
+                    return;
+                }
+
+                // Create video element for preview
+                videoElement = document.createElement('video');
+                videoElement.controls = true;
+                videoElement.style.maxWidth = '100%';
+                videoElement.style.maxHeight = '100%';
+                videoElement.style.borderRadius = '8px';
+                videoElement.preload = 'metadata';
+                videoElement.crossOrigin = 'anonymous'; // Important for CORS
+
+                const objectURL = URL.createObjectURL(file);
+                videoElement.src = objectURL;
+
+                // Clear preview and add new video
+                videoPreview.innerHTML = '';
+                videoPreview.appendChild(videoElement);
+
+                let metadataLoaded = false;
+                let errorHandled = false;
+
+                // Success handler
+                const handleSuccess = () => {
+                    if (metadataLoaded) return;
+                    metadataLoaded = true;
+
+                    currentVideoDuration = videoElement.duration;
+                    if (currentVideoDuration && isFinite(currentVideoDuration)) {
+                        showStatus(`Video loaded: ${file.name} (${formatTime(currentVideoDuration)})`, "success");
+                        updateFrameCount();
+                        generateBtn.disabled = false;
+                    } else {
+                        // If duration is not available, try to estimate or use fallback
+                        showStatus(`Video loaded but duration unavailable. Using default settings.`, "success");
+                        currentVideoDuration = 300; // 5 minutes fallback
+                        updateFrameCount();
+                        generateBtn.disabled = false;
+                    }
+                };
+
+                // Error handler
+                const handleError = (error) => {
+                    if (errorHandled) return;
+                    errorHandled = true;
+
+                    console.warn('Video metadata error, but may still work:', error);
+
+                    // Try to proceed anyway - the video might still work for frame extraction
+                    showStatus(`Video metadata issue but proceeding anyway. Some features may be limited.`, "success");
+
+                    // Set a reasonable fallback duration
+                    currentVideoDuration = 300; // 5 minutes default
+                    updateFrameCount();
+                    generateBtn.disabled = false;
+
+                    // Add a warning note
+                    const warningNote = document.createElement('div');
+                    warningNote.style.color = '#FF9800';
+                    warningNote.style.marginTop = '10px';
+                    warningNote.style.fontSize = '0.9rem';
+                    warningNote.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Video has metadata issues but should work for frame extraction';
+                    videoPreview.appendChild(warningNote);
+                };
+
+                // Set up event listeners
+                videoElement.addEventListener('loadedmetadata', handleSuccess);
+                videoElement.addEventListener('loadeddata', handleSuccess); // Fallback event
+                videoElement.addEventListener('canplay', handleSuccess); // Another fallback
+
+                videoElement.addEventListener('error', (e) => {
+                    console.error('Video error event:', e);
+                    handleError(videoElement.error);
+                });
+
+                // EMERGENCY FALLBACK: If nothing loads in 4 seconds, proceed anyway
+                setTimeout(() => {
+                    if (!metadataLoaded && !errorHandled) {
+                        console.warn('Using emergency fallback for video processing');
+                        showStatus(`Using fallback mode for video processing.`, "success");
+                        currentVideoDuration = 300; // 5 minutes default
+                        updateFrameCount();
+                        generateBtn.disabled = false;
+
+                        const fallbackNote = document.createElement('div');
+                        fallbackNote.style.color = '#FF9800';
+                        fallbackNote.style.marginTop = '10px';
+                        fallbackNote.style.fontSize = '0.9rem';
+                        fallbackNote.innerHTML = '<i class="fas fa-info-circle"></i> Using fallback mode - video may have compatibility issues';
+                        videoPreview.appendChild(fallbackNote);
+                    }
+                }, 4000);
+
+                // Load the video
+                videoElement.load();
+
+            } catch (error) {
+                console.error('Error processing video:', error);
+                showStatus("Error processing video: " + error.message, "error");
+                generateBtn.disabled = true;
+            }
+        }
+
+        // Handle HLS files with proper playback
+        function handleHLSFile(file) {
+            showStatus("Loading HLS stream...", "success");
+
+            videoPreview.innerHTML = '';
+
+            // Create video element
+            videoElement = document.createElement('video');
+            videoElement.controls = true;
+            videoElement.style.maxWidth = '100%';
+            videoElement.style.maxHeight = '100%';
+            videoElement.style.borderRadius = '8px';
+
+            videoPreview.appendChild(videoElement);
+
+            // Read the HLS file content and create object URL
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const hlsContent = e.target.result;
+                const blob = new Blob([hlsContent], { type: 'application/vnd.apple.mpegurl' });
+                const objectURL = URL.createObjectURL(blob);
+
+                if (Hls.isSupported()) {
+                    // Use HLS.js to play the stream
+                    const hls = new Hls({
+                        enableWorker: true,
+                        lowLatencyMode: true,
+                        backBufferLength: 90
+                    });
+
+                    hls.loadSource(objectURL);
+                    hls.attachMedia(videoElement);
+
+                    hls.on(Hls.Events.MANIFEST_PARSED, function () {
+                        showStatus(`HLS stream loaded successfully!`, "success");
+                        generateBtn.disabled = false;
+                        currentVideoDuration = videoElement.duration || 600;
+                        updateFrameCount();
+                    });
+
+                    hls.on(Hls.Events.ERROR, function (event, data) {
+                        console.warn('HLS error:', data);
+                        if (data.fatal) {
+                            switch (data.type) {
+                                case Hls.ErrorTypes.NETWORK_ERROR:
+                                    showStatus("HLS network error - trying fallback method", "success");
+                                    enableFallbackHLS(objectURL);
+                                    break;
+                                case Hls.ErrorTypes.MEDIA_ERROR:
+                                    hls.recoverMediaError();
+                                    break;
+                                default:
+                                    enableFallbackHLS(objectURL);
+                                    break;
+                            }
+                        }
+                    });
+
+                } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
+                    // Native HLS support (Safari)
+                    videoElement.src = objectURL;
+                    videoElement.addEventListener('loadedmetadata', function () {
+                        showStatus(`HLS stream loaded (native support)`, "success");
+                        generateBtn.disabled = false;
+                        currentVideoDuration = videoElement.duration;
+                        updateFrameCount();
+                    });
+                } else {
+                    enableFallbackHLS(objectURL);
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        // Fallback for HLS files that can't be played directly
+        function enableFallbackHLS(objectURL) {
+            showStatus("Using fallback mode for HLS - duration estimation only", "success");
+            generateBtn.disabled = false;
+            currentVideoDuration = 600; // 10 min default for streams
+            updateFrameCount();
+
+            videoPreview.innerHTML += `
+        <div style="text-align: center; padding: 15px; background: rgba(255,152,0,0.1); border-radius: 8px; margin-top: 15px;">
+            <p style="margin: 0; font-size: 0.9rem; color: #FF9800;">
+                <i class="fas fa-info-circle"></i> 
+                HLS stream loaded in fallback mode. Frame extraction will use estimated duration.
+            </p>
+        </div>
+    `;
+        }
+
+        // Add this function to clean up object URLs
+        function cleanupVideoResources() {
+            if (videoElement && videoElement.src) {
+                URL.revokeObjectURL(videoElement.src);
+            }
+        }
+
+        // Update the resetApp function to include cleanup:
+        function resetApp() {
+            // Clean up resources
+            cleanupVideoResources();
+
+            // Reset state
+            videoFile = null;
+            frames = [];
+            currentFrameIndex = 0;
+            isGenerating = false;
+
+            // Reset UI
+            videoPreview.innerHTML = '<p><i class="fas fa-video"></i> Video preview will appear here</p>';
+            filmstripPreview.innerHTML = '<p><i class="fas fa-images"></i> Generated filmstrip will appear here</p>';
+            filmstripSprite.style.display = 'none';
+            framePreview.style.display = 'none';
+            generateBtn.disabled = true;
+            downloadAllBtn.disabled = true;
+            progressFill.style.width = '0%';
+            progressText.textContent = '0%';
+            sliderProgress.style.width = '0%';
+            sliderKnob.style.left = '0%';
+            frameNumber.textContent = '0';
+            statusMessage.style.display = 'none';
+            sliderFrameImg.src = '';
+            sliderKnob.style.display = 'none';
+            frameCountDisplay.textContent = 'Estimated frames: 0';
+
+            // Reset file input
+            fileInput.value = '';
+
+            showStatus("Application has been reset", "success");
+        }
+
+        // Generate filmstrip from video
+        async function generateFilmstrip() {
+            if (!videoFile || isGenerating) return;
+
+            isGenerating = true;
+            generateBtn.disabled = true;
+            resetBtn.disabled = true;
+            frames = [];
+            progressFill.classList.add('working');
+
+            // Get settings
+            const timeInterval = parseFloat(frameIntervalInput.value) || 10;
+            const selectedFPS = parseInt(document.getElementById('fps-select').value);
+
+            let frameCount;
+            let captureTimes = [];
+
+            // BETTER LOGIC: Choose method
+            if (selectedFPS > 0 && currentVideoDuration > 0) {
+                // Method 1: Capture ALL frames at specific FPS
+                const totalFramesNeeded = Math.floor(currentVideoDuration * selectedFPS);
+                frameCount = totalFramesNeeded;
+
+                // Generate evenly spaced time points for target FPS
+                for (let i = 0; i < frameCount; i++) {
+                    captureTimes.push(i / selectedFPS);
+                }
+
+                showStatus(`Capturing at ${selectedFPS} FPS (${frameCount} frames total)`, "success");
+            } else {
+                // Method 2: Original time interval method
+                frameCount = Math.floor(currentVideoDuration / timeInterval);
+                for (let i = 0; i < frameCount; i++) {
+                    captureTimes.push(i * timeInterval);
+                }
+                showStatus(`Capturing every ${timeInterval} seconds (${frameCount} frames)`, "success");
+            }
+
+            // Limit to reasonable number (max 1000 frames to avoid browser crash)
+            if (frameCount > 1000) {
+                const confirmed = confirm(`This will extract ${frameCount} frames. This may take a while. Continue?`);
+                if (!confirmed) {
+                    isGenerating = false;
+                    generateBtn.disabled = false;
+                    resetBtn.disabled = false;
+                    progressFill.classList.remove('working');
+                    return;
+                }
+            }
+
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                if (videoElement.readyState < 4) {
+                    await new Promise(resolve => {
+                        videoElement.addEventListener('canplaythrough', resolve, { once: true });
+                    });
+                }
+
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+
+                const captureFrameAtTime = (time) => {
+                    return new Promise((resolve) => {
+                        let frameCaptured = false;
+                        const captureFrame = () => {
+                            if (frameCaptured) return;
+                            frameCaptured = true;
+                            try {
+                                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                                ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                                let frameData;
+                                try {
+                                    frameData = canvas.toDataURL('image/jpeg', 0.8);
+                                } catch (e) {
+                                    frameData = canvas.toDataURL('image/png');
+                                }
+                                resolve(frameData);
+                            } catch (error) {
+                                console.warn('Frame capture error:', error);
+                                resolve(null);
+                            }
+                        };
+
+                        videoElement.removeEventListener('seeked', captureFrame);
+                        videoElement.addEventListener('seeked', captureFrame, { once: true });
+                        videoElement.currentTime = time;
+
+                        setTimeout(() => {
+                            if (!frameCaptured) {
+                                console.warn('Frame capture timeout, forcing capture');
+                                captureFrame();
+                            }
+                        }, 2000);
+                    });
+                };
+
+                // Extract frames using pre-calculated times
+                for (let i = 0; i < captureTimes.length; i++) {
+                    if (!isGenerating) break;
+
+                    const time = captureTimes[i];
+                    const frameData = await captureFrameAtTime(time);
+                    frames.push(frameData);
+
+                    const progress = Math.floor((i + 1) / captureTimes.length * 100);
+                    progressFill.style.width = `${progress}%`;
+                    progressText.textContent = `${progress}%`;
+
+                    // Small delay to prevent UI freezing
+                    if (i % 10 === 0) {
+                        await new Promise(resolve => setTimeout(resolve, 10));
+                    }
+                }
+
+                if (frames.length > 0) {
+                    await createFilmstripSprite();
+                    downloadAllBtn.disabled = false;
+                    sliderKnob.style.display = 'block';
+                    currentFrameIndex = 0;
+                    updateSlider();
+                    showStatus(`✅ Successfully extracted ${frames.length} frames!`, "success");
+                } else {
+                    showStatus("No frames extracted. Please try again.", "error");
+                }
+            } catch (error) {
+                console.error('Error generating filmstrip:', error);
+                showStatus("Error generating filmstrip: " + error.message, "error");
+            } finally {
+                isGenerating = false;
+                generateBtn.disabled = false;
+                resetBtn.disabled = false;
+                progressFill.classList.remove('working');
+            }
+        }
+
+        // Create filmstrip sprite from extracted frames (FIXED VERSION)
+        async function createFilmstripSprite() {
+            return new Promise((resolve) => {
+                // Create sprite sheet
+                const spriteCanvas = document.createElement('canvas');
+                const spriteCtx = spriteCanvas.getContext('2d');
+
+                // Determine sprite dimensions (5 columns, dynamic rows)
+                const cols = 5;
+                const rows = Math.ceil(frames.length / cols);
+                const frameWidth = 180;
+                const frameHeight = 100;
+
+                spriteCanvas.width = frameWidth * cols;
+                spriteCanvas.height = frameHeight * rows;
+
+                // Draw background
+                spriteCtx.fillStyle = 'rgba(20, 30, 50, 0.8)';
+                spriteCtx.fillRect(0, 0, spriteCanvas.width, spriteCanvas.height);
+
+                // Create an array to track loaded images
+                const imagePromises = [];
+                const images = [];
+
+                // Preload all images
+                for (let i = 0; i < frames.length; i++) {
+                    const img = new Image();
+                    const promise = new Promise((imgResolve) => {
+                        img.onload = () => imgResolve();
+                        img.onerror = () => imgResolve(); // Resolve even if error to prevent blocking
+                    });
+                    img.src = frames[i];
+                    images.push(img);
+                    imagePromises.push(promise);
+                }
+
+                // Wait for all images to load
+                Promise.all(imagePromises).then(() => {
+                    // Draw frames to sprite sheet
+                    let x = 0, y = 0;
+                    for (let i = 0; i < images.length; i++) {
+                        const img = images[i];
+                        try {
+                            spriteCtx.drawImage(img, x, y, frameWidth, frameHeight);
+
+                            // Draw frame border
+                            spriteCtx.strokeStyle = 'rgba(100, 149, 237, 0.3)';
+                            spriteCtx.lineWidth = 2;
+                            spriteCtx.strokeRect(x, y, frameWidth, frameHeight);
+
+                            // Draw frame number
+                            spriteCtx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                            spriteCtx.font = '12px Arial';
+                            spriteCtx.fillText(`Frame ${i + 1}`, x + 5, y + 15);
+                        } catch (e) {
+                            console.error("Error drawing frame:", e);
+                        }
+
+                        x += frameWidth;
+                        if (x >= spriteCanvas.width) {
+                            x = 0;
+                            y += frameHeight;
+                        }
+                    }
+
+                    // Update filmstrip preview
+                    filmstripSprite.src = spriteCanvas.toDataURL('image/png');
+                    filmstripSprite.style.display = 'block';
+                    filmstripPreview.querySelector('p').style.display = 'none';
+
+                    resolve();
+                });
+            });
+        }
+
+        // Update slider position
+        function updateSlider() {
+            if (frames.length === 0) return;
+
+            const maxFrame = frames.length - 1;
+            const percentage = (currentFrameIndex / maxFrame) * 100;
+
+            sliderProgress.style.width = `${percentage}%`;
+            sliderKnob.style.left = `${percentage}%`;
+            frameNumber.textContent = currentFrameIndex + 1;
+
+            // Update slider preview image
+            if (frames[currentFrameIndex]) {
+                sliderFrameImg.src = frames[currentFrameIndex];
+            }
+
+            // Update frame preview
+            const frameImg = framePreview.querySelector('img');
+            if (frameImg) {
+                frameImg.src = frames[currentFrameIndex];
+            } else {
+                const img = document.createElement('img');
+                img.src = frames[currentFrameIndex];
+                framePreview.appendChild(img);
+            }
+        }
+
+        // Handle slider click
+        function handleSliderClick(e) {
+            const rect = slider.getBoundingClientRect();
+            const clickPosition = e.clientX - rect.left;
+            const percentage = (clickPosition / rect.width) * 100;
+
+            currentFrameIndex = Math.min(Math.floor((percentage / 100) * (frames.length - 1)), frames.length - 1);
+            updateSlider();
+        }
+
+        // Slider dragging functions
+        let isDragging = false;
+
+        function startDrag(e) {
+            isDragging = true;
+            sliderKnob.style.transform = 'scale(1.3)';
+        }
+
+        function stopDrag() {
+            isDragging = false;
+            sliderKnob.style.transform = '';
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+
+            const rect = slider.getBoundingClientRect();
+            let position = e.clientX - rect.left;
+
+            // Constrain position within slider
+            position = Math.max(0, Math.min(position, rect.width));
+
+            const percentage = (position / rect.width) * 100;
+
+            currentFrameIndex = Math.min(Math.floor((percentage / 100) * (frames.length - 1)), frames.length - 1);
+            updateSlider();
+        }
+
+        // Handle filmstrip hover
+        function handleFilmstripHover(e) {
+            if (!frames.length) return;
+
+            const rect = filmstripSprite.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Calculate which frame is being hovered
+            const cols = 5;
+            const frameWidth = rect.width / cols;
+            const frameHeight = rect.height / Math.ceil(frames.length / cols);
+
+            const col = Math.floor(x / frameWidth);
+            const row = Math.floor(y / frameHeight);
+            const frameIndex = row * cols + col;
+
+            if (frameIndex >= 0 && frameIndex < frames.length) {
+                // Show frame preview
+                framePreview.style.display = 'block';
+                framePreview.style.left = `${e.clientX + 20}px`;
+                framePreview.style.top = `${e.clientY - framePreview.offsetHeight - 20}px`;
+
+                // Update preview image
+                const frameImg = framePreview.querySelector('img');
+                frameImg.src = frames[frameIndex];
+
+                // Store current frame index for download
+                downloadFrameBtn.dataset.index = frameIndex;
+            }
+        }
+
+        // Hide frame preview
+        function hideFramePreview() {
+            framePreview.style.display = 'none';
+        }
+
+        // Download current frame
+        function downloadCurrentFrame() {
+            const index = downloadFrameBtn.dataset.index || currentFrameIndex;
+            const frameData = frames[index];
+
+            if (!frameData) return;
+
+            const a = document.createElement('a');
+            a.href = frameData;
+            a.download = `frame_${parseInt(index) + 1}.jpg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Download all frames as ZIP
+        async function downloadAllFrames() {
+            if (frames.length === 0) return;
+
+            try {
+                showStatus("Creating ZIP file with all frames...", "success");
+
+                const zip = new JSZip();
+                const imgFolder = zip.folder('filmstrip_frames');
+
+                // Add all frames to zip
+                for (let i = 0; i < frames.length; i++) {
+                    const base64Data = frames[i].split(',')[1];
+                    imgFolder.file(`frame_${i + 1}.jpg`, base64Data, { base64: true });
+                }
+
+                // Generate and download zip
+                const content = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(content);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'filmstrip_frames.zip';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                // Clean up
+                setTimeout(() => URL.revokeObjectURL(url), 100);
+                showStatus("ZIP file downloaded successfully!", "success");
+            } catch (error) {
+                console.error('Error creating ZIP:', error);
+                showStatus("Failed to create ZIP file. See console for details.", "error");
+            }
+        }
+
+        // Reset the app
+        function resetApp() {
+            // Reset state
+            videoFile = null;
+            frames = [];
+            currentFrameIndex = 0;
+            isGenerating = false;
+
+            // Reset UI
+            videoPreview.innerHTML = '<p><i class="fas fa-video"></i> Video preview will appear here</p>';
+            filmstripPreview.innerHTML = '<p><i class="fas fa-images"></i> Generated filmstrip will appear here</p>';
+            filmstripSprite.style.display = 'none';
+            framePreview.style.display = 'none';
+            generateBtn.disabled = true;
+            downloadAllBtn.disabled = true;
+            progressFill.style.width = '0%';
+            progressText.textContent = '0%';
+            sliderProgress.style.width = '0%';
+            sliderKnob.style.left = '0%';
+            frameNumber.textContent = '0';
+            statusMessage.style.display = 'none';
+            sliderFrameImg.src = '';
+            sliderKnob.style.display = 'none';
+            frameCountDisplay.textContent = 'Estimated frames: 0';
+
+            // Reset file input
+            fileInput.value = '';
+
+            showStatus("Application has been reset", "success");
+        }
+
+        // Format time for display
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message ${type}`;
+            statusMessage.style.display = 'block';
+
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusMessage.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>
