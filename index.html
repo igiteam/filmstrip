@@ -31,8 +31,8 @@
     <style>
         :root {
             --bg-page: #0b0e14;
-            --bg-panel: rgba(18, 22, 31, 0.88);
-            --bg-card: rgba(11, 14, 20, 0.75);
+            --bg-panel: rgba(18, 22, 31, 0.92);
+            --bg-card: rgba(11, 14, 20, 0.8);
             --bg-elevated: rgba(255, 255, 255, 0.04);
             --border-subtle: rgba(148, 163, 184, 0.16);
             --border-strong: rgba(56, 189, 248, 0.35);
@@ -50,31 +50,32 @@
             margin: 0;
             padding: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            border-radius: 0;
         }
 
         body {
             background: radial-gradient(circle at top, #131a29 0%, var(--bg-page) 55%);
             background-color: var(--bg-page);
             min-height: 100vh;
-            padding: 20px;
+            padding: 0;
+            margin: 0;
             line-height: 1.6;
             color: var(--text-main);
         }
 
         .container {
-            max-width: 1240px;
-            margin: 0 auto;
-            padding: 12px 16px 32px;
+            max-width: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
         }
 
         header {
             text-align: center;
-            margin-bottom: 26px;
-            padding: 24px 20px;
-            background: linear-gradient(180deg, rgba(24, 30, 44, 0.92), rgba(14, 18, 26, 0.92));
-            border-radius: 16px;
-            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-            border: 1px solid var(--border-subtle);
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(180deg, rgba(24, 30, 44, 0.95), rgba(14, 18, 26, 0.95));
+            border-bottom: 1px solid var(--border-subtle);
         }
 
         h1 {
@@ -83,7 +84,7 @@
             letter-spacing: -0.02em;
             text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
             color: #ffffff;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
 
         h1 i {
@@ -92,7 +93,7 @@
         }
 
         .subtitle {
-            font-size: 1.05rem;
+            font-size: 1.02rem;
             color: var(--text-muted);
             max-width: 780px;
             margin: 0 auto;
@@ -101,7 +102,9 @@
         .app-container {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 24px;
+            gap: 0;
+            margin: 0;
+            padding: 0;
         }
 
         @media (min-width: 992px) {
@@ -113,24 +116,22 @@
         .panel {
             background: var(--bg-panel);
             backdrop-filter: blur(12px);
-            border-radius: 16px;
-            padding: 24px;
-            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+            padding: 20px;
             border: 1px solid var(--border-subtle);
             transition: border-color 0.25s ease, box-shadow 0.25s ease;
             user-select: none;
+            margin: 0;
         }
 
         .panel:hover {
             border-color: rgba(148, 163, 184, 0.28);
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
         }
 
         .panel-title {
             font-size: 1.15rem;
             font-weight: 600;
-            margin-bottom: 18px;
-            padding-bottom: 12px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
             border-bottom: 1px solid var(--border-subtle);
             color: #ffffff;
             display: flex;
@@ -145,12 +146,12 @@
 
         .drop-area {
             border: 2px dashed rgba(148, 163, 184, 0.35);
-            border-radius: 12px;
-            padding: 34px 20px;
+            padding: 28px 18px;
             text-align: center;
             cursor: pointer;
             transition: all 0.25s ease;
             background: var(--bg-card);
+            margin: 0;
         }
 
         .drop-area:hover,
@@ -161,7 +162,7 @@
 
         .drop-area i {
             font-size: 3.2rem;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             display: block;
             color: var(--accent-blue);
             opacity: 0.85;
@@ -170,27 +171,25 @@
         .drop-area p {
             font-size: 0.98rem;
             color: var(--text-main);
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
 
         .drop-area p:nth-child(3) {
             color: var(--text-muted);
             font-size: 0.85rem;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
 
         .video-preview {
             width: 100%;
             aspect-ratio: 16 / 9;
             background: #06080d;
-            border-radius: 12px;
             overflow: hidden;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            margin-top: 18px;
-            margin-bottom: 18px;
+            margin: 0;
             position: relative;
             border: 1px solid var(--border-subtle);
             color: var(--text-muted);
@@ -204,8 +203,8 @@
         .controls {
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
-            margin: 18px 0;
+            gap: 0;
+            margin: 0;
         }
 
         button {
@@ -213,53 +212,37 @@
             color: #ffffff;
             border: 1px solid rgba(255, 255, 255, 0.12);
             padding: 11px 20px;
-            border-radius: 10px;
             font-size: 0.95rem;
             font-weight: 600;
             cursor: pointer;
-            transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            transition: box-shadow 0.2s ease, filter 0.2s ease;
             flex: 1;
             min-width: 120px;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);
         }
 
         button:hover {
-            transform: translateY(-2px);
             filter: brightness(1.08);
-            box-shadow: 0 6px 18px rgba(6, 182, 212, 0.35);
-        }
-
-        button:active {
-            transform: translateY(0);
         }
 
         button:disabled {
             background: rgba(148, 163, 184, 0.14);
             color: rgba(241, 245, 249, 0.45);
-            border-color: transparent;
+            border-color: var(--border-subtle);
             cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
             filter: none;
         }
 
         button.secondary {
             background: linear-gradient(135deg, #d97706, #f59e0b);
-            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.22);
-        }
-
-        button.secondary:hover {
-            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.32);
         }
 
         .progress-container {
-            margin: 18px 0 4px;
+            margin: 0;
             background: var(--bg-card);
-            border-radius: 12px;
             padding: 14px 16px;
             border: 1px solid var(--border-subtle);
         }
@@ -268,7 +251,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             font-size: 0.9rem;
             color: var(--text-muted);
         }
@@ -282,23 +265,20 @@
         .progress-bar {
             height: 10px;
             background: rgba(148, 163, 184, 0.14);
-            border-radius: 999px;
             overflow: hidden;
         }
 
         .progress-fill {
             height: 100%;
             background: linear-gradient(90deg, #10b981, #4ade80);
-            border-radius: 999px;
             width: 0%;
             transition: width 0.25s ease;
         }
 
         .slider-container {
-            margin: 24px 0 6px;
+            margin: 0;
             background: var(--bg-card);
             border: 1px solid var(--border-subtle);
-            border-radius: 12px;
             padding: 16px;
         }
 
@@ -306,7 +286,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
 
         .slider-header h3 {
@@ -326,8 +306,7 @@
             height: 8px;
             background-color: rgba(148, 163, 184, 0.22);
             cursor: pointer;
-            border-radius: 999px;
-            margin-top: 12px;
+            margin-top: 10px;
         }
 
         .slider-progress {
@@ -337,14 +316,12 @@
             bottom: 0;
             width: 0;
             background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
-            border-radius: 999px;
         }
 
         .slider-knob {
             width: 22px;
             height: 22px;
             background: linear-gradient(135deg, #f59e0b, #fbbf24);
-            border-radius: 50%;
             position: absolute;
             top: -7px;
             left: -11px;
@@ -363,12 +340,11 @@
             width: 100%;
             aspect-ratio: 16 / 9;
             background: #06080d;
-            border-radius: 12px;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 16px 0;
+            margin: 0;
             position: relative;
             border: 1px solid var(--border-subtle);
             color: var(--text-muted);
@@ -378,7 +354,6 @@
             max-width: 100%;
             max-height: 100%;
             display: none;
-            border-radius: 8px;
         }
 
         .frame-preview {
@@ -387,7 +362,6 @@
             height: 100px;
             background: rgba(11, 14, 20, 0.92);
             border: 2px solid var(--accent-blue);
-            border-radius: 8px;
             overflow: hidden;
             display: none;
             z-index: 40;
@@ -408,7 +382,6 @@
             background: rgba(22, 163, 74, 0.92);
             color: white;
             border: none;
-            border-radius: 50%;
             width: 32px;
             height: 32px;
             min-width: 32px;
@@ -437,17 +410,15 @@
 
         .instructions {
             background: var(--bg-panel);
-            border-radius: 16px;
-            padding: 22px 24px;
-            margin-top: 24px;
+            padding: 20px;
+            margin: 0;
             border: 1px solid var(--border-subtle);
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
         }
 
         .instructions h3 {
             font-size: 1.25rem;
             font-weight: 600;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             color: var(--accent-amber);
             display: flex;
             align-items: center;
@@ -461,7 +432,7 @@
         }
 
         .instructions li {
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             position: relative;
             padding-left: 18px;
             color: var(--text-main);
@@ -482,17 +453,18 @@
 
         footer {
             text-align: center;
-            margin-top: 32px;
-            padding: 16px;
+            margin: 0;
+            padding: 16px 20px;
             font-size: 0.9rem;
             color: var(--text-muted);
+            background: var(--bg-panel);
+            border-top: 1px solid var(--border-subtle);
         }
 
         .status-message {
             text-align: center;
             padding: 12px 16px;
-            margin: 0 0 20px;
-            border-radius: 10px;
+            margin: 0;
             font-weight: 500;
             display: none;
         }
@@ -510,23 +482,21 @@
         }
 
         .slider-frame-preview {
-            margin-top: 16px;
+            margin-top: 14px;
             text-align: center;
         }
 
         .slider-frame-preview img {
             max-width: 100%;
             max-height: 200px;
-            border-radius: 8px;
             border: 1px solid var(--border-subtle);
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
         }
 
         .interval-control {
             background: var(--bg-card);
-            border-radius: 12px;
             padding: 16px;
-            margin: 16px 0;
+            margin: 0;
             border: 1px solid var(--border-subtle);
         }
 
@@ -568,7 +538,6 @@
             padding: 8px 12px;
             background: rgba(6, 8, 13, 0.85);
             border: 1px solid var(--border-subtle);
-            border-radius: 8px;
             color: #ffffff;
             font-size: 0.95rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -585,7 +554,6 @@
             color: #ffffff;
             border: 1px solid var(--border-subtle);
             padding: 8px 12px;
-            border-radius: 8px;
             font-size: 0.9rem;
         }
 
@@ -594,7 +562,6 @@
             padding: 10px 12px;
             background: rgba(56, 189, 248, 0.08);
             border: 1px solid rgba(56, 189, 248, 0.2);
-            border-radius: 8px;
             text-align: center;
             font-weight: 500;
             font-size: 0.92rem;
@@ -603,11 +570,11 @@
 
         @media (max-width: 768px) {
             body {
-                padding: 10px;
+                padding: 0;
             }
 
             .container {
-                padding: 6px;
+                padding: 0;
             }
 
             h1 {
@@ -623,7 +590,7 @@
             }
 
             .app-container {
-                gap: 18px;
+                gap: 0;
             }
 
             .interval-input {
@@ -889,12 +856,12 @@
                     lowerName.endsWith('.m3u8') ||
                     file.type.includes('application/vnd.apple.mpegurl') ||
                     file.type.includes('application/x-mpegurl');
-        
+
                 if (isHLSByName) {
                     resolve(true);
                     return;
                 }
-        
+
                 const reader = new FileReader();
                 reader.onload = function (e) {
                     const snippet = String(e.target.result || '');
@@ -934,7 +901,6 @@
                 videoElement.controls = true;
                 videoElement.style.maxWidth = '100%';
                 videoElement.style.maxHeight = '100%';
-                videoElement.style.borderRadius = '8px';
                 videoElement.preload = 'metadata';
                 videoElement.crossOrigin = 'anonymous';
 
@@ -1040,7 +1006,6 @@
                 videoElement.controls = true;
                 videoElement.style.maxWidth = '100%';
                 videoElement.style.maxHeight = '100%';
-                videoElement.style.borderRadius = '8px';
                 videoPreview.appendChild(videoElement);
 
                 const blob = new Blob([hlsContent], { type: 'application/vnd.apple.mpegurl' });
@@ -1107,7 +1072,7 @@
             updateFrameCount();
 
             videoPreview.innerHTML = `
-                <div style="text-align: center; padding: 18px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 10px; max-width: 90%;">
+                <div style="text-align: center; padding: 18px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); max-width: 90%;">
                     <p style="margin: 0 0 6px; font-size: 0.95rem; font-weight: 600; color: #fbbf24;">
                         <i class="fas fa-exclamation-triangle"></i> Local HLS Playlist Limitation
                     </p>
